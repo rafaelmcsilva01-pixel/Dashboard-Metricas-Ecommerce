@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard de Métricas — E-commerce</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0a0d14;
+    color: #e6edf3;
+    padding: 20px;
+    min-height: 100vh;
+  }
+  .dashboard { max-width: 1400px; margin: 0 auto; }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .header-left { flex: 1; min-width: 280px; }
+  .period-title {
+    font-size: 13px;
+    color: #c9d1d9;
+    margin-bottom: 4px;
+  }
+  .period-subtitle {
+    font-size: 12px;
+    color: #7d8590;
+    line-height: 1.5;
+  }
+  .header-actions { display: flex; gap: 8px; }
+  .btn {
+    background: #21262d;
+    border: 1px solid #30363d;
+    color: #e6edf3;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn:hover { background: #30363d; border-color: #484f58; }
+  .btn-primary { background: #6366f1; border-color: #6366f1; }
+  .btn-primary:hover { background: #4f46e5; border-color: #4f46e5; }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    background: linear-gradient(90deg, rgba(236, 72, 153, 0.1), rgba(236, 72, 153, 0));
+    border-left: 3px solid #ec4899;
+    border-radius: 6px;
+    margin: 24px 0 14px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .section-header .icon {
+    width: 22px; height: 22px;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #ec4899;
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .metrics-grid.grid-3 { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 900px) {
+    .metrics-grid.grid-3 { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 600px) {
+    .metrics-grid, .metrics-grid.grid-3 { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: #161b26;
+    border: 1px solid #21262d;
+    border-radius: 10px;
+    padding: 16px;
+    position: relative;
+    transition: border-color 0.15s;
+  }
+  .card:hover { border-color: #30363d; }
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .card-label {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: #8b949e; font-weight: 500; letter-spacing: 0.2px;
+  }
+  .info-icon {
+    display: inline-flex; width: 14px; height: 14px;
+    border-radius: 50%; background: #30363d; color: #8b949e;
+    font-size: 9px; align-items: center; justify-content: center; cursor: help;
+  }
+  .badge {
+    font-size: 10px; padding: 3px 8px; border-radius: 12px;
+    font-weight: 600; letter-spacing: 0.2px;
+  }
+  .badge-above { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
+  .badge-within { background: rgba(250, 204, 21, 0.15); color: #facc15; }
+  .badge-below  { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+
+  .card-value {
+    font-size: 26px; font-weight: 700; color: #f0f6fc;
+    line-height: 1.1; margin-bottom: 6px;
+  }
+  .card-value .currency, .card-value .unit {
+    font-size: 18px; font-weight: 600; color: #c9d1d9; margin-left: 2px;
+  }
+  .card-trend {
+    display: flex; align-items: center; gap: 4px;
+    font-size: 12px; font-weight: 600;
+  }
+  .trend-up { color: #4ade80; }
+  .trend-down { color: #f87171; }
+  .trend-neutral { color: #8b949e; }
+  .trend-arrow { font-size: 14px; line-height: 1; }
+  .card-subtext { font-size: 11px; color: #6e7681; margin-top: 6px; }
+  .card-warning { color: #facc15; font-size: 12px; margin-left: 4px; }
+
+  .edit-panel {
+    position: fixed; top: 0; right: 0;
+    width: 380px; max-width: 100vw; height: 100vh;
+    background: #0d1117; border-left: 1px solid #30363d;
+    padding: 20px; overflow-y: auto;
+    transform: translateX(100%); transition: transform 0.25s ease;
+    z-index: 100; box-shadow: -10px 0 30px rgba(0,0,0,0.4);
+  }
+  .edit-panel.open { transform: translateX(0); }
+  .edit-panel h2 {
+    font-size: 16px; margin-bottom: 16px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .close-btn {
+    background: transparent; border: none; color: #8b949e;
+    font-size: 22px; cursor: pointer; line-height: 1;
+  }
+  .close-btn:hover { color: #f0f6fc; }
+  .field-group {
+    margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid #21262d;
+  }
+  .field-group:last-child { border-bottom: none; }
+  .field-group h3 {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1px;
+    color: #ec4899; margin-bottom: 10px;
+  }
+  .field {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px; gap: 10px;
+  }
+  .field label { font-size: 12px; color: #c9d1d9; flex: 1; }
+  .field input {
+    width: 110px; background: #161b26; border: 1px solid #30363d;
+    border-radius: 5px; color: #f0f6fc; padding: 6px 8px;
+    font-size: 12px; text-align: right; font-family: inherit;
+  }
+  .field input:focus { outline: none; border-color: #6366f1; }
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 99;
+  }
+  .overlay.show { opacity: 1; pointer-events: auto; }
+  .help-text { font-size: 11px; color: #6e7681; margin-top: 8px; line-height: 1.4; }
+  .save-status {
+    font-size: 11px; color: #4ade80; margin-top: 10px; text-align: center;
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .save-status.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="dashboard">
+  <div class="header">
+    <div class="header-left">
+      <div class="period-title" id="periodTitle">Está a ver: 24 de fevereiro de 2026 a 25 de março de 2026</div>
+      <div class="period-subtitle">As setas e percentagens mostram a subida ou descida em relação ao período anterior: 24 de fevereiro de 2025 a 25 de março de 2025.</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn" onclick="resetData()">Repor mock</button>
+      <button class="btn btn-primary" onclick="togglePanel()">Editar dados</button>
+    </div>
+  </div>
+
+  <div class="metrics-grid grid-3" id="mainMetrics"></div>
+
+  <div class="section-header">
+    <span class="icon">▣</span> Tráfego e Engajamento
+  </div>
+  <div class="metrics-grid" id="trafficMetrics"></div>
+
+  <div class="section-header">
+    <span class="icon">●</span> Configuração do Produto
+  </div>
+  <div class="metrics-grid" id="productMetrics"></div>
+</div>
+
+<div class="overlay" id="overlay" onclick="togglePanel()"></div>
+<div class="edit-panel" id="editPanel">
+  <h2>
+    Editar dados
+    <button class="close-btn" onclick="togglePanel()">×</button>
+  </h2>
+
+  <div class="field-group">
+    <h3>Período Atual</h3>
+    <div class="field"><label>Receita Total (€)</label><input type="number" step="0.01" data-key="curr.receita"></div>
+    <div class="field"><label>Investimento Meta Ads (€)</label><input type="number" step="0.01" data-key="curr.invest"></div>
+    <div class="field"><label>Encomendas</label><input type="number" data-key="curr.encomendas"></div>
+    <div class="field"><label>Cliques no link</label><input type="number" data-key="curr.cliques"></div>
+    <div class="field"><label>Impressões</label><input type="number" data-key="curr.impressoes"></div>
+    <div class="field"><label>Sessões loja</label><input type="number" data-key="curr.sessoes"></div>
+    <div class="field"><label>Visualizações 3s vídeo</label><input type="number" data-key="curr.thumbstops"></div>
+  </div>
+
+  <div class="field-group">
+    <h3>Período Anterior</h3>
+    <div class="field"><label>Receita Total (€)</label><input type="number" step="0.01" data-key="prev.receita"></div>
+    <div class="field"><label>Investimento Meta Ads (€)</label><input type="number" step="0.01" data-key="prev.invest"></div>
+    <div class="field"><label>Encomendas</label><input type="number" data-key="prev.encomendas"></div>
+    <div class="field"><label>Cliques no link</label><input type="number" data-key="prev.cliques"></div>
+    <div class="field"><label>Impressões</label><input type="number" data-key="prev.impressoes"></div>
+    <div class="field"><label>Sessões loja</label><input type="number" data-key="prev.sessoes"></div>
+    <div class="field"><label>Visualizações 3s vídeo</label><input type="number" data-key="prev.thumbstops"></div>
+  </div>
+
+  <div class="field-group">
+    <h3>Configuração do produto</h3>
+    <div class="field"><label>Preço de venda (€)</label><input type="number" step="0.01" data-key="cfg.preco"></div>
+    <div class="field"><label>Custo unitário (€)</label><input type="number" step="0.01" data-key="cfg.custo"></div>
+    <div class="field"><label>Taxa fixa pagamento (€)</label><input type="number" step="0.01" data-key="cfg.taxaFixa"></div>
+    <div class="field"><label>Taxa % pagamento</label><input type="number" step="0.01" data-key="cfg.taxaPct"></div>
+    <div class="field"><label>Custo médio envio (€)</label><input type="number" step="0.01" data-key="cfg.envio"></div>
+    <div class="help-text">Lucro Real = Receita − COGS − Ads − Taxas pagamento − Envios. Os teus dados ficam guardados no browser automaticamente.</div>
+    <div class="save-status" id="saveStatus">✓ Guardado</div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const STORAGE_KEY = 'dashboard_ecommerce_v1';
+  const DEFAULT_STATE = {
+    curr: {
+      receita: 34852.29, invest: 3770.84, encomendas: 482,
+      cliques: 29987, impressoes: 1632467, sessoes: 29938, thumbstops: 225280
+    },
+    prev: {
+      receita: 27508.50, invest: 1294.20, encomendas: 371,
+      cliques: 13700, impressoes: 1037000, sessoes: 13680, thumbstops: 138000
+    },
+    cfg: {
+      preco: 22.99, custo: 7.00, taxaFixa: 0.30, taxaPct: 1.80, envio: 3.00
+    }
+  };
+
+  let state = loadState();
+
+  function loadState() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(DEFAULT_STATE));
+  }
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const s = document.getElementById('saveStatus');
+      s.classList.add('show');
+      setTimeout(() => s.classList.remove('show'), 1200);
+    } catch (e) {}
+  }
+
+  window.resetData = function() {
+    if (confirm('Repor todos os dados para os valores mock?')) {
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState();
+      setupInputs();
+      render();
+    }
+  };
+
+  function calc(period) {
+    const d = state[period]; const c = state.cfg;
+    const aov = d.encomendas > 0 ? d.receita / d.encomendas : 0;
+    const produtosPorEnc = c.preco > 0 ? aov / c.preco : 0;
+    const cogsTotal = d.encomendas * produtosPorEnc * c.custo;
+    const taxasTotal = d.encomendas * (c.taxaFixa + (c.taxaPct / 100) * aov);
+    const envioTotal = d.encomendas * c.envio;
+    const lucro = d.receita - cogsTotal - d.invest - taxasTotal - envioTotal;
+    const margemPct = d.receita > 0 ? (lucro / d.receita) * 100 : 0;
+    const margemVenda = d.encomendas > 0 ? lucro / d.encomendas : 0;
+    const roas = d.invest > 0 ? d.receita / d.invest : 0;
+    const cpa = d.encomendas > 0 ? d.invest / d.encomendas : 0;
+    const cpc = d.cliques > 0 ? d.invest / d.cliques : 0;
+    const cpm = d.impressoes > 0 ? (d.invest / d.impressoes) * 1000 : 0;
+    const ctr = d.impressoes > 0 ? (d.cliques / d.impressoes) * 100 : 0;
+    const thumbstop = d.impressoes > 0 ? (d.thumbstops / d.impressoes) * 100 : 0;
+    const conv = d.sessoes > 0 ? (d.encomendas / d.sessoes) * 100 : 0;
+    return { ...d, aov, lucro, margemPct, margemVenda, roas, cpa, cpc, cpm, ctr, thumbstop, conv, produtosPorEnc };
+  }
+
+  function trendPct(curr, prev) {
+    if (prev === 0 || prev === null || prev === undefined) return null;
+    return ((curr - prev) / Math.abs(prev)) * 100;
+  }
+  function fmtMoney(v) { return v.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function fmtNum(v, dec = 0) { return v.toLocaleString('pt-PT', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+
+  function badgeFor(metric, v) {
+    const b = {
+      roas:    { above: 3,    below: 1.5 },
+      cpa:     { above: 7,    below: 12, invert: true },
+      conv:    { above: 2.5,  below: 1.5 },
+      aov:     { above: 75,   below: 60 },
+      margem:  { above: 50,   below: 30 },
+      ctr:     { above: 2,    below: 1 },
+      cpc:     { above: 0.20, below: 0.50, invert: true },
+      cpm:     { above: 3,    below: 8,    invert: true },
+      thumb:   { above: 25,   below: 15 }
+    };
+    const cfg = b[metric]; if (!cfg) return null;
+    if (cfg.invert) {
+      if (v <= cfg.above) return 'above';
+      if (v >= cfg.below) return 'below';
+      return 'within';
+    }
+    if (v >= cfg.above) return 'above';
+    if (v <= cfg.below) return 'below';
+    return 'within';
+  }
+  const badgeLabel = { above: '↗ Above avg', within: '— Within avg', below: '↘ Below avg' };
+
+  function trendHTML(curr, prev, invertGood = false) {
+    const pct = trendPct(curr, prev);
+    if (pct === null) return '<span class="card-trend trend-neutral">N/A</span>';
+    const isUp = pct >= 0;
+    const isGood = invertGood ? !isUp : isUp;
+    const cls = isGood ? 'trend-up' : 'trend-down';
+    const arrow = isUp ? '↑' : '↓';
+    return `<span class="card-trend ${cls}"><span class="trend-arrow">${arrow}</span> ${Math.abs(pct).toFixed(1)}%</span>`;
+  }
+
+  function card({ label, info, value, unit, currency, trend, badge, subtext, warning }) {
+    const badgeHTML = badge ? `<span class="badge badge-${badge}">${badgeLabel[badge]}</span>` : '';
+    const warnHTML = warning ? `<span class="card-warning" title="${warning}">⚠</span>` : '';
+    return `
+      <div class="card">
+        <div class="card-header">
+          <div class="card-label">${label}${warnHTML}<span class="info-icon" title="${info || ''}">i</span></div>
+          ${badgeHTML}
+        </div>
+        <div class="card-value">${value}${currency ? `<span class="currency">${currency}</span>` : ''}${unit ? `<span class="unit">${unit}</span>` : ''}</div>
+        ${trend || ''}
+        ${subtext ? `<div class="card-subtext">${subtext}</div>` : ''}
+      </div>
+    `;
+  }
+
+  function render() {
+    const c = calc('curr'); const p = calc('prev');
+    const main = [
+      card({ label: 'Receita Total', info: 'Total de vendas brutas no período.', value: fmtMoney(c.receita), currency: '€', trend: trendHTML(c.receita, p.receita) }),
+      card({ label: 'Investimento Total', info: 'Total gasto em Meta Ads.', value: fmtMoney(c.invest), currency: '€', trend: trendHTML(c.invest, p.invest, true) }),
+      card({ label: 'Lucro Real', info: 'Receita − COGS − Ads − Taxas pagamento − Envios', value: fmtMoney(c.lucro), currency: '€', trend: trendHTML(c.lucro, p.lucro), subtext: `margem de lucro ${c.margemPct.toFixed(1)}%`, warning: c.lucro < 0 ? 'Lucro negativo!' : null }),
+      card({ label: 'ROAS', info: 'Receita / Investimento Ads. Break-even ~1,5x para este produto.', value: c.roas.toFixed(2), unit: 'x', trend: trendHTML(c.roas, p.roas), badge: badgeFor('roas', c.roas) }),
+      card({ label: 'Margem / Venda', info: 'Lucro líquido por encomenda (após COGS, ads, taxas, envio).', value: fmtMoney(c.margemVenda), currency: '€', trend: trendHTML(c.margemVenda, p.margemVenda), badge: badgeFor('margem', c.margemVenda) }),
+      card({ label: 'CPA', info: 'Custo por aquisição = Investimento / Encomendas', value: fmtMoney(c.cpa), currency: '€', trend: trendHTML(c.cpa, p.cpa, true), badge: badgeFor('cpa', c.cpa) }),
+      card({ label: 'Encomendas', info: 'Total de encomendas no período.', value: fmtNum(c.encomendas), trend: trendHTML(c.encomendas, p.encomendas) }),
+      card({ label: 'AOV', info: 'Valor médio por encomenda = Receita / Encomendas', value: fmtMoney(c.aov), currency: '€', trend: trendHTML(c.aov, p.aov), badge: badgeFor('aov', c.aov), subtext: `~${c.produtosPorEnc.toFixed(2)} produtos/encomenda` }),
+      card({ label: 'Taxa de Conversão', info: 'Encomendas / Sessões. Benchmark: 2-3% bom; <1,5% baixo.', value: c.conv.toFixed(2), unit: '%', trend: trendHTML(c.conv, p.conv), badge: badgeFor('conv', c.conv) })
+    ];
+    document.getElementById('mainMetrics').innerHTML = main.join('');
+
+    const traffic = [
+      card({ label: 'Cliques no Link', info: 'Cliques únicos vindos de Meta Ads.', value: fmtNum(c.cliques), trend: trendHTML(c.cliques, p.cliques) }),
+      card({ label: 'CPC', info: 'Custo por clique = Investimento / Cliques', value: fmtMoney(c.cpc), currency: '€', trend: trendHTML(c.cpc, p.cpc, true), badge: badgeFor('cpc', c.cpc) }),
+      card({ label: 'CPM', info: 'Custo por 1000 impressões.', value: fmtMoney(c.cpm), currency: '€', trend: trendHTML(c.cpm, p.cpm, true), badge: badgeFor('cpm', c.cpm) }),
+      card({ label: 'CTR', info: 'Taxa de cliques = Cliques / Impressões', value: c.ctr.toFixed(2), unit: '%', trend: trendHTML(c.ctr, p.ctr), badge: badgeFor('ctr', c.ctr) }),
+      card({ label: 'Thumbstop', info: 'Visualizações de 3s / Impressões. Mede se o criativo prende a atenção.', value: c.thumbstop.toFixed(1), unit: '%', trend: trendHTML(c.thumbstop, p.thumbstop), badge: badgeFor('thumb', c.thumbstop) })
+    ];
+    document.getElementById('trafficMetrics').innerHTML = traffic.join('');
+
+    const breakEven = state.cfg.preco / (state.cfg.preco - state.cfg.custo - state.cfg.taxaFixa - (state.cfg.taxaPct/100)*state.cfg.preco - state.cfg.envio);
+    const product = [
+      card({ label: 'Preço de Venda', info: 'Preço de venda atual', value: fmtMoney(state.cfg.preco), currency: '€' }),
+      card({ label: 'Custo Unitário', info: 'COGS por unidade', value: fmtMoney(state.cfg.custo), currency: '€' }),
+      card({ label: 'Margem Bruta Unit.', info: 'Preço − Custo − Taxas − Envio (1 unidade)', value: fmtMoney(state.cfg.preco - state.cfg.custo - state.cfg.taxaFixa - (state.cfg.taxaPct/100)*state.cfg.preco - state.cfg.envio), currency: '€' }),
+      card({ label: 'ROAS Break-even', info: 'ROAS mínimo para não dar prejuízo (1 produto/encomenda)', value: breakEven.toFixed(2), unit: 'x', subtext: 'Abaixo deste valor estás a perder dinheiro' })
+    ];
+    document.getElementById('productMetrics').innerHTML = product.join('');
+  }
+
+  window.togglePanel = function() {
+    document.getElementById('editPanel').classList.toggle('open');
+    document.getElementById('overlay').classList.toggle('show');
+  };
+
+  function setupInputs() {
+    document.querySelectorAll('input[data-key]').forEach(input => {
+      const [section, key] = input.dataset.key.split('.');
+      input.value = state[section][key];
+      input.oninput = () => {
+        const v = parseFloat(input.value);
+        state[section][key] = isNaN(v) ? 0 : v;
+        saveState();
+        render();
+      };
+    });
+  }
+
+  setupInputs();
+  render();
+})();
+</script>
+</body>
+</html>
